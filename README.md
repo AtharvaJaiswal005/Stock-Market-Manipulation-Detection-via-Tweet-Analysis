@@ -1,7 +1,8 @@
-<h1 align="center">Deciphering Deception in Stock Market Manipulation</h1>
+<h1 align="center">📉 Deciphering Deception in Stock Market Manipulation</h1>
 
 <p align="center">
-  Detecting stock market manipulation from X (Twitter) posts with NLP and an LSTM autoencoder
+  <b>Catching market manipulation in what people post, before it shows up in the price.</b><br>
+  FinBERT sentiment on X (Twitter) posts + an LSTM autoencoder, across all Nifty 50 companies.
 </p>
 
 <p align="center">
@@ -10,45 +11,60 @@
   <a href="https://www.researchgate.net/publication/399373837_Deciphering_Deception_in_Stock_Market_Manipulation_Through_X_Post_Analysis_Using_Natural_Language_Processing"><img src="https://img.shields.io/badge/ResearchGate-Paper-00CCBB?style=for-the-badge&logo=researchgate&logoColor=white" alt="ResearchGate"></a>
 </p>
 
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python">
+  <img src="https://img.shields.io/badge/TensorFlow-FF6F00?style=flat-square&logo=tensorflow&logoColor=white" alt="TensorFlow">
+  <img src="https://img.shields.io/badge/Hugging_Face-FinBERT-FFD21E?style=flat-square&logo=huggingface&logoColor=black" alt="FinBERT">
+  <img src="https://img.shields.io/badge/scikit--learn-F7931E?style=flat-square&logo=scikitlearn&logoColor=white" alt="scikit-learn">
+  <img src="https://img.shields.io/badge/NLTK-154f5b?style=flat-square" alt="NLTK">
+  <img src="https://img.shields.io/badge/pandas-150458?style=flat-square&logo=pandas&logoColor=white" alt="pandas">
+</p>
+
+<p align="center">
+  <img src="assets/reconstruction-error.png" width="720" alt="Reconstruction error over time: a sharp cluster of anomalous windows stands out from normal behaviour">
+  <br>
+  <sub><b>The model at work.</b> Every dot is a trading window. Purple is normal. Yellow is what the model flagged: windows where posts and price stopped behaving normally.</sub>
+</p>
+
 ---
 
-## The paper
+## ⚡ Results at a glance
 
-**Deciphering Deception in Stock Market Manipulation Through X Post Analysis Using Natural Language Processing**<br>
-Atharva Jaiswal, Khwaish Mankotia, Tanya Sharan<br>
-*Proceedings of the International Conference on Innovations in Data Science*, Springer, 2026, pp. 27–37
+<table align="center">
+  <tr>
+    <td align="center"><h2>3.43%</h2>of trading windows<br>flagged as anomalous</td>
+    <td align="center"><h2>34×</h2>higher error on flagged<br>windows (15.22 vs 0.45)</td>
+    <td align="center"><h2>0.93</h2>silhouette score between<br>normal and anomalous</td>
+    <td align="center"><h2>350K</h2>X posts analysed<br>across the Nifty 50</td>
+  </tr>
+</table>
 
-Insider tips and false information spread on social media before they show up in prices. This project pairs a year of X posts about India's **Nifty 50** companies with their daily prices, and uses an LSTM autoencoder to flag the days where what people were saying and what the stock did stop matching normal behaviour.
+## 💡 The idea
 
-## Results
+Insider tips and false information spread on social media before they move a stock. Looking at prices alone misses that, and reading posts alone misses whether anyone acted on them.
 
-| | |
+So this project looks at both together. It learns what a *normal* day looks like when you combine what people say about a company with what its stock does, then flags the days that don't fit.
+
+## 🧠 How it works
+
+<p align="center"><img src="assets/architecture.png" width="820" alt="Pipeline: X posts and historical prices are preprocessed, posts get FinBERT sentiment and SMOTE balancing, then both are merged and fed to an LSTM autoencoder"></p>
+
+| Step | What happens |
 |---|---|
-| **3.43%** | of trading windows flagged as anomalous |
-| **34×** | higher reconstruction error on flagged windows (15.22 vs 0.45) |
-| **0.93** | silhouette score separating normal from anomalous behaviour |
-| **50** | Nifty 50 companies tracked through all of 2023, about 500 posts a day |
+| **1. Collect** | 10 posts a day per company, about 500 a day in total, with `twikit`, plus matching daily prices, volumes and ratios (P/E, P/B, D/E, ROE) from `yfinance` |
+| **2. Clean** | Tokenization, stop-word removal and lemmatization with NLTK |
+| **3. Score sentiment** | FinBERT (`ProsusAI/finbert`) scores every post from -1 to 1, with VADER extended with finance terms as a baseline. SMOTE balances the positive, neutral and negative classes |
+| **4. Learn normal** | A stacked LSTM autoencoder (128 → 64 → 64 → 128, with dropout) learns to rebuild normal sentiment-plus-price sequences |
+| **5. Flag** | Windows the model can't rebuild well get a high error; KMeans splits them off as manipulation candidates |
 
-## How it works
+<details>
+<summary><b>📊 Training curve</b></summary>
+<br>
+<p align="center"><img src="assets/training-loss.png" width="480" alt="Training and validation loss converging"></p>
+Training and validation loss converge quickly and stay close, so the model learns normal behaviour without overfitting.
+</details>
 
-```mermaid
-flowchart LR
-    A[X posts<br/>Nifty 50, 2023] --> B[Clean text<br/>tokenize, lemmatize]
-    B --> C[Sentiment<br/>VADER + FinBERT]
-    D[Daily prices<br/>yfinance] --> E[Merge by<br/>company and day]
-    C --> E
-    E --> F[LSTM autoencoder]
-    F --> G[Reconstruction error]
-    G --> H[KMeans: normal<br/>vs anomalous]
-```
-
-1. **Collect.** About 500 posts a day (10 per company) for all of 2023 with `twikit`, plus matching daily prices from `yfinance`.
-2. **Clean.** Tokenization, stop-word removal and lemmatization.
-3. **Score sentiment.** VADER, extended with finance-specific terms, and FinBERT (`ProsusAI/finbert`).
-4. **Model.** A stacked LSTM autoencoder (128-64-64-128 units, with dropout) learns what normal sentiment-plus-price behaviour looks like.
-5. **Flag.** Windows the model can't reconstruct well are clustered with KMeans; the high-error cluster is the manipulation candidates.
-
-## Quick start
+## 🚀 Quick start
 
 ```bash
 git clone https://github.com/AtharvaJaiswal005/Stock-Market-Manipulation-Detection-via-Tweet-Analysis.git
@@ -56,17 +72,26 @@ cd Stock-Market-Manipulation-Detection-via-Tweet-Analysis
 python setup.py   # downloads the datasets and installs requirements.txt
 ```
 
-The datasets are too large for the repo. `setup.py` fetches them, or download them from [Google Drive](https://drive.google.com/drive/folders/1VaRjz7jibiyqnhSESDJ_h1U33Vvhu_xh?usp=sharing).
+The datasets are too large for the repo. `setup.py` fetches them, or grab them from [Google Drive](https://drive.google.com/drive/folders/1VaRjz7jibiyqnhSESDJ_h1U33Vvhu_xh?usp=sharing).
 
-| Notebook | What it does |
-|---|---|
-| `src/data collection/tweet_collection/0_stock_tweet_collector.ipynb` | Collects X posts per company |
-| `src/nlp_tweets_processing/tweet_preprocessing.ipynb` | Cleans the text |
-| `src/stock_sentiment_analysis.ipynb` | VADER and FinBERT sentiment |
-| `src/EDA_Merged_Dataset_Analysis.ipynb` | Explores the merged posts and prices |
-| `src/merge_data_model_devlopment.ipynb` | Trains the LSTM autoencoder and flags anomalies |
+Then run the notebooks in order:
 
-## Cite
+| # | Notebook | What it does |
+|:-:|---|---|
+| 1 | `src/data collection/tweet_collection/0_stock_tweet_collector.ipynb` | Collects X posts per company |
+| 2 | `src/nlp_tweets_processing/tweet_preprocessing.ipynb` | Cleans the text |
+| 3 | `src/stock_sentiment_analysis.ipynb` | VADER and FinBERT sentiment |
+| 4 | `src/EDA_Merged_Dataset_Analysis.ipynb` | Explores posts and prices together |
+| 5 | `src/merge_data_model_devlopment.ipynb` | Trains the autoencoder and flags anomalies |
+
+## 📄 The paper
+
+> **Deciphering Deception in Stock Market Manipulation Through X Post Analysis Using Natural Language Processing**<br>
+> Atharva Jaiswal, Khwaish Mankotia, Tanya Sharan<br>
+> *Proceedings of the International Conference on Innovations in Data Science*, Springer, 2026, pp. 27–37
+
+<details>
+<summary><b>📚 Cite this work (BibTeX)</b></summary>
 
 ```bibtex
 @inproceedings{jaiswal2026deciphering,
@@ -79,7 +104,11 @@ The datasets are too large for the repo. `setup.py` fetches them, or download th
   doi       = {10.1007/978-981-96-6329-3_3}
 }
 ```
+</details>
 
-## Author
+---
 
-**Atharva Jaiswal** · CTO at [Anfloy](https://www.anfloy.com) · [LinkedIn](https://www.linkedin.com/in/atharva-jaiswal)
+<p align="center">
+  Built by <b>Atharva Jaiswal</b> · CTO at <a href="https://www.anfloy.com">Anfloy</a> · <a href="https://www.linkedin.com/in/atharva-jaiswal">LinkedIn</a><br>
+  <sub>If this helped your research, a ⭐ helps others find it.</sub>
+</p>
