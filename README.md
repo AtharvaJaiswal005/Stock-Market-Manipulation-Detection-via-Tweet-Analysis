@@ -14,8 +14,8 @@
 
 ## The paper
 
-**Deciphering Deception in Stock Market Manipulation Through X Post Analysis Using Natural Language Processing**
-Atharva Jaiswal, Khwaish Mankotia, Tanya Sharan
+**Deciphering Deception in Stock Market Manipulation Through X Post Analysis Using Natural Language Processing**<br>
+Atharva Jaiswal, Khwaish Mankotia, Tanya Sharan<br>
 *Proceedings of the International Conference on Innovations in Data Science*, Springer, 2026, pp. 27–37
 
 Insider tips and false information spread on social media before they show up in prices. This project pairs a year of X posts about India's **Nifty 50** companies with their daily prices, and uses an LSTM autoencoder to flag the days where what people were saying and what the stock did stop matching normal behaviour.
